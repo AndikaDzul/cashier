@@ -118,11 +118,6 @@
                   <option value="CASH">Bayar di Kasir</option>
                 </select>
               </div>
-
-              <div v-if="metodePembayaran === 'QRIS'" class="qris-container">
-                <p class="qris-text">Scan QRIS di bawah ini</p>
-                <img :src="qrisPng" alt="QRIS" class="qris-image" />
-              </div>
             </div>
 
             <div class="checkout-summary">
@@ -145,6 +140,56 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QRIS Payment Modal (Simple White & Cool) - LOCKED -->
+    <div v-if="showQrisModal" class="modal-overlay locked">
+      <div class="modal-content qris-modal-white animate-pop">
+        <div class="modal-header-qris border-bottom pb-3">
+          <h5 class="modal-title fw-bold text-dark m-0">Pembayaran QRIS</h5>
+          <!-- NO CLOSE BUTTON -->
+        </div>
+        
+        <div class="modal-body text-center pt-4">
+          <div class="alert alert-warning small mb-3">
+            <i class="fas fa-exclamation-triangle me-1"></i>
+            Jangan tutup halaman ini sebelum pembayaran selesai.
+          </div>
+
+          <!-- Timer -->
+          <div class="timer-badge-white mb-4">
+            <i class="fas fa-clock me-2 text-danger"></i>
+            <span class="text-danger fw-bold">{{ formatTime(qrisTimeLeft) }}</span>
+          </div>
+
+          <!-- QR Image -->
+          <div class="qris-frame mb-4">
+            <img :src="qrisImg" alt="QRIS Code" class="img-fluid" />
+          </div>
+
+          <!-- Instructions -->
+          <div class="payment-instruction mb-4">
+            <p class="text-muted small mb-1">Scan QR di atas:</p>
+            <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+              <h5 class="fw-bold text-primary m-0 copy-text"></h5>
+              <button class="btn btn-sm btn-light rounded-circle" title="Salin"><i class="far fa-copy"></i></button>
+            </div>
+            <div class="bg-light rounded p-2 d-inline-block">
+              <span class="text-muted small">Total Bayar: </span>
+              <strong class="text-dark">{{ formatRupiah(totalHarga) }}</strong>
+            </div>
+          </div>
+
+          <button 
+            class="btn btn-primary w-100 rounded-pill py-3 fw-bold shadow-sm hover-lift" 
+            @click="confirmQrisPayment"
+            :disabled="loading"
+          >
+            <span v-if="loading" class="spinner-sm me-2"></span>
+            {{ loading ? 'Mengecek...' : 'Saya Sudah Bayar ✅' }}
+          </button>
         </div>
       </div>
     </div>
@@ -197,7 +242,8 @@
 </template>
 
 <script>
-import qrisPng from "@/assets/images/qris.png";
+// Import QRIS image (pastikan path ini benar sesuai upload user)
+import qrisImg from "@/assets/qris.jpg";
 
 export default {
   name: "CartPage",
@@ -208,12 +254,19 @@ export default {
       customerEmail: "",
       metodePembayaran: "",
       backendUrl: "https://backend-kulineran-complited.vercel.app",
-      qrisPng,
+      qrisImg,
       loading: false,
+      
+      // QRIS Logic
+      showQrisModal: false,
+      qrisTimeLeft: 300, // 5 minutes in seconds
+      qrisTimer: null,
+
+      // Success Modal
       showSuccessModal: false,
       receiptData: {},
       emailSent: false,
-      // EMAILJS CONFIGURATION - ganti dengan ID mu jika mau pake emailjs
+      // EMAILJS CONFIGURATION
       emailServiceId: "YOUR_SERVICE_ID",
       emailTemplateId: "YOUR_TEMPLATE_ID",
     };
@@ -233,6 +286,13 @@ export default {
     if (user && user.name) {
       this.customerName = user.name;
     }
+    
+    // Check for existing QRIS session
+    this.checkQrisSession();
+  },
+
+  beforeUnmount() {
+    if (this.qrisTimer) clearInterval(this.qrisTimer);
   },
 
   methods: {
@@ -294,19 +354,94 @@ export default {
       return `KF-${datePart}-${timePart}-${suffix}`;
     },
 
+    // --- QRIS LOGIC ---
+    startQrisTimer(existingEndTime = null) {
+      if (this.qrisTimer) clearInterval(this.qrisTimer);
+      
+      let endTime;
+      if (existingEndTime) {
+        endTime = existingEndTime;
+      } else {
+        endTime = Date.now() + 300000; // 5 minutes from now
+        localStorage.setItem("qrisEndTime", endTime);
+      }
+
+      const updateTimer = () => {
+        const now = Date.now();
+        const diff = Math.ceil((endTime - now) / 1000);
+        
+        if (diff > 0) {
+          this.qrisTimeLeft = diff;
+        } else {
+          this.qrisTimeLeft = 0;
+          clearInterval(this.qrisTimer);
+          this.closeQrisModal();
+          alert("Waktu pembayaran habis. Silakan coba lagi.");
+        }
+      };
+
+      updateTimer(); // Run immediately
+      this.qrisTimer = setInterval(updateTimer, 1000);
+    },
+
+    checkQrisSession() {
+      const savedEndTime = localStorage.getItem("qrisEndTime");
+      if (savedEndTime) {
+        const endTime = parseInt(savedEndTime);
+        if (endTime > Date.now()) {
+          // Restore session
+          this.showQrisModal = true;
+          this.metodePembayaran = "QRIS"; // Ensure method is set
+          this.startQrisTimer(endTime);
+        } else {
+          // Expired
+          localStorage.removeItem("qrisEndTime");
+        }
+      }
+    },
+
+    formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    },
+
+    closeQrisModal() {
+      this.showQrisModal = false;
+      if (this.qrisTimer) clearInterval(this.qrisTimer);
+      localStorage.removeItem("qrisEndTime"); // Clear session
+    },
+
+    async confirmQrisPayment() {
+      // Simulate verification or just proceed since user clicked "Sudah Bayar"
+      this.closeQrisModal();
+      await this.processOrder();
+    },
+
+    // --- ORDER LOGIC ---
     async beliSekarang() {
       if (!this.customerName.trim()) return alert("Mohon isi Nama Lengkap!");
       if (!this.customerEmail.trim() || !this.customerEmail.includes("@")) return alert("Mohon isi Email yang valid!");
       if (!this.metodePembayaran) return alert("Pilih metode pembayaran!");
       if (this.cart.some((i) => !i.noMeja)) return alert("Mohon isi Nomor Meja untuk setiap item!");
 
+      if (this.metodePembayaran === 'QRIS') {
+        this.showQrisModal = true;
+        this.startQrisTimer();
+      } else {
+        // Cash or other methods
+        await this.processOrder();
+      }
+    },
+
+    async processOrder() {
       this.loading = true;
       this.emailSent = false;
 
       const orderData = {
         customerName: this.customerName,
         customerEmail: this.customerEmail,
-        email: this.customerEmail, // Backup field if customerEmail is ignored
+        email: this.customerEmail, // Backup field
         amount: this.totalHarga,
         metodePembayaran: this.metodePembayaran,
         items: this.cart.map((item, idx) => ({
@@ -325,7 +460,6 @@ export default {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(orderData),
         });
-        console.log("Sending Order Data:", orderData); // DEBUG: Check if email is in payload
 
         if (!res.ok) throw new Error("Gagal mengirim pesanan ke backend");
 
@@ -341,11 +475,10 @@ export default {
           metodePembayaran: this.metodePembayaran,
         };
 
-        // 3. Send Email (with Simulation Fallback)
+        // 3. Send Email (Simulation)
         if (window.emailjs) {
           if (this.emailServiceId === "YOUR_SERVICE_ID" || this.emailTemplateId === "YOUR_TEMPLATE_ID") {
             console.warn("EmailJS keys are missing. Running in SIMULATION MODE.");
-            // Simulate short delay
             await new Promise((resolve) => setTimeout(resolve, 800));
             this.emailSent = false;
           } else {
@@ -358,7 +491,6 @@ export default {
 
             try {
               await window.emailjs.send(this.emailServiceId, this.emailTemplateId, emailParams);
-              console.log("Email sent successfully!");
               this.emailSent = true;
             } catch (error) {
               console.error("Failed to send email:", error);
@@ -393,8 +525,6 @@ export default {
 </script>
 
 <style scoped>
-/* (style kamu sama seperti sebelumnya — saya tidak mengubahnya) */
-
 /* Base Page Style */
 .cart-page {
   min-height: 100vh;
@@ -801,27 +931,6 @@ export default {
   box-shadow: 0 0 0 3px rgba(72, 187, 120, 0.1);
 }
 
-.qris-container {
-  text-align: center;
-  padding: 16px;
-  background: white;
-  border-radius: 12px;
-  border: 1px solid #edf2f7;
-  box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
-}
-
-.qris-text {
-  font-size: 0.75rem;
-  color: #718096;
-  margin-bottom: 8px;
-}
-
-.qris-image {
-  max-width: 150px;
-  border-radius: 8px;
-  margin: 0 auto;
-}
-
 .checkout-summary {
   margin-top: 32px;
   padding-top: 16px;
@@ -879,13 +988,18 @@ export default {
   cursor: not-allowed;
 }
 
-.spinner {
+.spinner, .spinner-sm {
   width: 20px;
   height: 20px;
   border: 2px solid white;
   border-top-color: transparent;
   border-radius: 50%;
   animation: spin 1s linear infinite;
+}
+
+.spinner-sm {
+  width: 16px;
+  height: 16px;
 }
 
 /* Modal */
@@ -902,6 +1016,12 @@ export default {
   animation: fadeIn 0.3s ease-out;
 }
 
+/* Locked Modal: Prevent clicks outside */
+.modal-overlay.locked {
+  pointer-events: auto; /* Ensure clicks are captured */
+  cursor: not-allowed;
+}
+
 .modal-content {
   background: white;
   width: 100%;
@@ -910,13 +1030,14 @@ export default {
   overflow: hidden;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
   animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  cursor: default; /* Reset cursor inside modal */
 }
 
 .modal-header-success {
   background: #f0fff4;
+  border-bottom: 1px solid #c6f6d5;
   padding: 24px;
   text-align: center;
-  border-bottom: 1px solid #c6f6d5;
 }
 
 .success-icon {
@@ -955,6 +1076,62 @@ export default {
   background: white;
 }
 
+/* QRIS Modal White */
+.qris-modal-white {
+  background: white;
+  border-radius: 24px;
+  padding: 24px;
+  max-width: 400px;
+  width: 90%;
+}
+
+.modal-header-qris {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn-close-x {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #a0aec0;
+  cursor: pointer;
+}
+
+.timer-badge-white {
+  display: inline-flex;
+  align-items: center;
+  background: #fff5f5;
+  padding: 8px 16px;
+  border-radius: 50px;
+  border: 1px solid #fed7d7;
+}
+
+.qris-frame {
+  background: white;
+  padding: 16px;
+  border-radius: 16px;
+  border: 2px dashed #e2e8f0;
+  display: inline-block;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.qris-frame img {
+  max-width: 200px;
+  border-radius: 8px;
+}
+
+.hover-lift {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+}
+
+/* Receipt */
 .receipt-paper {
   background: #f7fafc;
   border: 2px dashed #cbd5e0;

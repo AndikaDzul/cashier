@@ -76,12 +76,7 @@
 
                 <!-- TOMBOL CHATBOT -->
                 <li>
-                  <button 
-                    class="dropdown-item btn btn-warning w-100 my-1 text-start"
-                    @click="showChatbot = true"
-                  >
-                    💬 Chatbot
-                  </button>
+                   
                 </li>
 
                 <li><hr class="dropdown-divider" /></li>

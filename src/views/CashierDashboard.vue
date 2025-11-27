@@ -4,25 +4,30 @@
     <aside class="sidebar">
       <div class="sidebar-header">
         <h3 class="brand">
-          <i class="fas fa-cash-register me-2"></i> KasirApp
+          <i class="fas fa-cash-register me-2"></i> Kasir<span class="text-primary">App</span>
         </h3>
       </div>
 
       <ul class="menu">
         <li @click="goPage('dashboard')" :class="{ active: page === 'dashboard' }">
-          <i class="fas fa-home"></i> Dashboard
+          <div class="icon-wrapper"><i class="fas fa-home"></i></div>
+          <span>Dashboard</span>
         </li>
         <li @click="goPage('orders')" :class="{ active: page === 'orders' }">
-          <i class="fas fa-receipt"></i> Pesanan
+          <div class="icon-wrapper"><i class="fas fa-receipt"></i></div>
+          <span>Pesanan</span>
         </li>
         <li @click="goPage('foods')" :class="{ active: page === 'foods' }">
-          <i class="fas fa-utensils"></i> Menu Makanan
+          <div class="icon-wrapper"><i class="fas fa-utensils"></i></div>
+          <span>Menu Makanan</span>
         </li>
         <li @click="goPage('reports')" :class="{ active: page === 'reports' }">
-          <i class="fas fa-chart-line"></i> Laporan
+          <div class="icon-wrapper"><i class="fas fa-chart-line"></i></div>
+          <span>Laporan</span>
         </li>
-        <li @click="logout">
-          <i class="fas fa-sign-out-alt"></i> Logout
+        <li @click="logout" class="logout-item">
+          <div class="icon-wrapper"><i class="fas fa-sign-out-alt"></i></div>
+          <span>Logout</span>
         </li>
       </ul>
     </aside>
@@ -30,367 +35,418 @@
     <!-- MAIN CONTENT -->
     <main class="content">
       <!-- HEADER -->
-      <header class="topbar d-flex justify-content-between align-items-center px-4">
-        <h2 class="fw-bold">{{ pageTitle }}</h2>
-        <div class="user-info d-flex align-items-center">
-          <img src="https://i.pravatar.cc/40" class="user-avatar" />
-          <div class="ms-2">
-            <small class="text-muted">Kasir</small>
-            <p class="m-0 fw-bold">{{ cashierName }}</p>
+      <header class="topbar">
+        <div class="d-flex justify-content-between align-items-center h-100 px-4">
+          <div>
+            <h2 class="page-title">{{ pageTitle }}</h2>
+            <p class="text-muted small m-0">{{ new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) }}</p>
+          </div>
+          
+          <div class="user-info">
+            <div class="text-end me-3 d-none d-md-block">
+              <small class="text-muted d-block">Selamat Bekerja,</small>
+              <span class="fw-bold text-dark">{{ cashierName }}</span>
+            </div>
+            <img src="https://ui-avatars.com/api/?name=Kasir&background=4e73df&color=fff" class="user-avatar shadow-sm" />
           </div>
         </div>
       </header>
 
       <!-- LOADING -->
-      <div v-if="loading" class="text-center mt-5">
-        <div class="spinner-border text-primary" role="status">
+      <div v-if="loading" class="loading-overlay">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
           <span class="visually-hidden">Loading...</span>
         </div>
       </div>
 
-      <!-- DASHBOARD -->
-      <div v-if="page === 'dashboard' && !loading" class="dashboard mt-4">
-        <div class="row g-3">
-          <div class="col-md-4">
-            <div class="card-summary">
-              <h6>Penghasilan Hari Ini</h6>
-              <h3>{{ formatRupiah(omzet) }}</h3>
-              <i class="fas fa-wallet icon text-gold"></i>
+      <div class="content-body">
+        <!-- DASHBOARD -->
+        <div v-if="page === 'dashboard' && !loading" class="dashboard fade-in">
+          <div class="row g-4">
+            <div class="col-md-4">
+              <div class="stat-card blue-gradient">
+                <div class="stat-content">
+                  <h6>Penghasilan Hari Ini</h6>
+                  <h3>{{ formatRupiah(omzet) }}</h3>
+                </div>
+                <div class="stat-icon">
+                  <i class="fas fa-wallet"></i>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card green-gradient">
+                <div class="stat-content">
+                  <h6>Total Transaksi</h6>
+                  <h3>{{ totalTransaksi }}</h3>
+                </div>
+                <div class="stat-icon">
+                  <i class="fas fa-receipt"></i>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card orange-gradient">
+                <div class="stat-content">
+                  <h6>Pelanggan Hari Ini</h6>
+                  <h3>{{ pelangganHariIni }}</h3>
+                </div>
+                <div class="stat-icon">
+                  <i class="fas fa-users"></i>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="col-md-4">
-            <div class="card-summary">
-              <h6>Total Transaksi</h6>
-              <h3>{{ totalTransaksi }}</h3>
-              <i class="fas fa-receipt icon text-gold"></i>
+
+          <div class="card mt-4 border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-white py-3 border-0">
+              <h5 class="fw-bold m-0 text-dark"><i class="fas fa-chart-area me-2 text-primary"></i>Grafik Penjualan Mingguan</h5>
             </div>
-          </div>
-          <div class="col-md-4">
-            <div class="card-summary">
-              <h6>Pelanggan Hari Ini</h6>
-              <h3>{{ pelangganHariIni }}</h3>
-              <i class="fas fa-users icon text-gold"></i>
+            <div class="card-body">
+              <div style="height: 300px;">
+                <canvas id="salesChart"></canvas>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="card mt-4 p-3 shadow-sm chart-card">
-          <h5 class="fw-bold">Grafik Penjualan Mingguan</h5>
-          <canvas id="salesChart"></canvas>
+        <!-- PESANAN -->
+        <div v-if="page === 'orders' && !loading" class="orders-page fade-in">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold text-dark m-0">📦 Pesanan Terbaru</h3>
+            <span class="badge bg-primary rounded-pill px-3 py-2">{{ latestOrders.length }} Pesanan</span>
+          </div>
+
+          <div v-if="latestOrders.length === 0" class="empty-state text-center py-5">
+            <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+            <h5 class="text-muted">Belum ada pesanan masuk hari ini.</h5>
+          </div>
+
+          <div v-else class="table-responsive rounded-4 shadow-sm bg-white">
+            <table class="table table-hover align-middle mb-0 custom-table">
+              <thead class="bg-light">
+                <tr>
+                  <th class="ps-4">No</th>
+                  <th>Pelanggan</th>
+                  <th>Email</th>
+                  <th>Meja</th>
+                  <th>Menu</th>
+                  <th>Total</th>
+                  <th>Metode</th>
+                  <th>Status</th>
+                  <th class="text-end pe-4">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(order, index) in latestOrders" :key="order._id || index">
+                  <td class="ps-4 fw-bold text-muted">{{ index + 1 }}</td>
+                  <td>
+                    <div class="fw-bold text-dark">{{ order.customerName || order.user?.name || 'Umum' }}</div>
+                  </td>
+                  <td class="text-muted small">{{ order.customerEmail || order.email || order.user?.email || '-' }}</td>
+                  <td>
+                    <span class="badge bg-light text-dark border" v-if="order.items && order.items.length">
+                      {{ order.items.map(i => i.noMeja || '-').join(', ') }}
+                    </span>
+                    <span v-else>-</span>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-column">
+                      <span v-for="item in order.items" :key="item.id" class="small text-dark">
+                        {{ item.nama }} <span class="text-muted">x{{ item.jumlah }}</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="fw-bold text-primary">{{ formatRupiah(order.amount || order.total) }}</td>
+                  <td><span class="badge bg-info text-dark bg-opacity-10">{{ order.metodePembayaran || 'Cash' }}</span></td>
+                  <td>
+                    <span
+                      class="badge rounded-pill"
+                      :class="order.status === 'done' ? 'bg-success bg-opacity-10 text-success' : 'bg-warning bg-opacity-10 text-warning'"
+                    >
+                      {{ order.status === 'done' ? 'Selesai' : 'Menunggu' }}
+                    </span>
+                  </td>
+                  <td class="text-end pe-4">
+                    <button
+                      v-if="order.status !== 'done'"
+                      class="btn btn-sm btn-success me-2 rounded-pill px-3"
+                      @click="setOrderDone(order)"
+                    >
+                      <i class="fas fa-check me-1"></i> Selesai
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger rounded-circle" @click="deleteOrder(order._id)" title="Hapus">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
 
-      <!-- PESANAN -->
-<div v-if="page === 'orders' && !loading" class="orders-page mt-4">
-  <h3 class="mb-3">📦 Pesanan Terbaru</h3>
-
-  <div v-if="latestOrders.length === 0" class="alert alert-warning text-center">
-    Belum ada pesanan masuk.
-  </div>
-
-  <div v-else class="table-responsive">
-    <table class="table table-dark table-hover align-middle text-center shadow-sm">
-      <thead class="table-dark">
-        <tr>
-          <th>#</th>
-          <th>Nama Pelanggan</th>
-          <th>Email</th>
-          <th>No Meja</th>
-          <th>Menu</th>
-          <th>Total</th>
-          <th>Metode</th>
-          <th>Status</th>
-          <th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(order, index) in latestOrders" :key="order._id || index">
-          <td>{{ index + 1 }}</td>
-          <td>{{ order.customerName || order.user?.name || 'Tidak Diketahui' }}</td>
-          <td>{{ order.customerEmail || order.email || order.user?.email || '-' }}</td>
-          <td>
-            <span v-if="order.items && order.items.length">
-              {{ order.items.map(i => i.noMeja || '-').join(', ') }}
-            </span>
-            <span v-else>-</span>
-          </td>
-          <td class="text-start">
-            <ul class="list-unstyled m-0 p-0 text-start">
-              <li v-for="item in order.items" :key="item.id">
-                {{ item.nama }} x{{ item.jumlah }}
-                <small class="text-muted" v-if="item.keterangan">({{ item.keterangan }})</small>
-              </li>
-            </ul>
-          </td>
-          <td>{{ formatRupiah(order.amount || order.total) }}</td>
-          <td>{{ order.metodePembayaran || '-' }}</td>
-          <td>
-            <span
-              class="badge"
-              :class="order.status === 'done' ? 'bg-success' : 'bg-warning'"
-            >
-              {{ order.status === 'done' ? 'Selesai' : 'Menunggu' }}
-            </span>
-          </td>
-          <td>
-            <button
-              v-if="order.status !== 'done'"
-              class="btn btn-sm btn-success"
-              @click="setOrderDone(order)"
-            >
-              ✅ Selesai
+        <!-- MENU MAKANAN -->
+        <div v-if="page === 'foods' && !loading" class="foods-page fade-in">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <h3 class="fw-bold text-dark m-0">🍔 Menu Makanan</h3>
+              <p class="text-muted small m-0">Kelola daftar menu restoran</p>
+            </div>
+            <button class="btn btn-primary rounded-pill px-4 shadow-sm" @click="openAddModal">
+              <i class="fas fa-plus me-2"></i> Tambah Menu
             </button>
-            <button class="btn btn-sm btn-danger" @click="deleteOrder(order._id)">
-              🗑 Hapus
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</div>
+          </div>
 
+          <!-- Input Search -->
+          <div class="search-bar mb-4 position-relative">
+            <i class="fas fa-search search-icon text-muted"></i>
+            <input
+              v-model="searchKeyword"
+              @input="searchFoods"
+              type="text"
+              class="form-control form-control-lg ps-5 rounded-pill border-0 shadow-sm"
+              placeholder="Cari menu makanan..."
+            />
+          </div>
 
-      <!-- rest of component (foods, reports) unchanged... -->
-      <!-- MENU MAKANAN -->
-      <div v-if="page === 'foods' && !loading" class="foods-page mt-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h3 class="fw-bold">🍔 Daftar Menu Makanan</h3>
-          <button class="btn btn-primary" @click="openAddModal">➕ Tambah Menu</button>
+          <div v-if="filteredFoods.length === 0" class="empty-state text-center py-5">
+             <i class="fas fa-hamburger fa-4x text-muted mb-3"></i>
+             <h5 class="text-muted">Menu tidak ditemukan.</h5>
+          </div>
+
+          <div v-else class="row g-4">
+            <div v-for="food in filteredFoods" :key="food._id" class="col-md-4 col-lg-3">
+              <div class="card food-card h-100 border-0 shadow-sm">
+                <div class="food-img-wrapper">
+                  <img
+                    :src="food.image || 'https://via.placeholder.com/300?text=No+Image'"
+                    class="card-img-top food-img"
+                  />
+                  <span class="category-badge">{{ food.kategori || "Umum" }}</span>
+                </div>
+                <div class="card-body d-flex flex-column">
+                  <h5 class="fw-bold text-dark mb-1">{{ food.nama || 'Menu tanpa nama' }}</h5>
+                  <p class="text-muted small flex-grow-1">{{ food.keterangan || "Tidak ada keterangan" }}</p>
+                  <div class="d-flex justify-content-between align-items-end mt-3">
+                    <h5 class="text-primary fw-bold m-0">{{ formatRupiah(food.harga || 0) }}</h5>
+                    <div class="action-buttons">
+                      <button class="btn btn-sm btn-light text-warning me-1 rounded-circle" @click="openEditModal(food)">
+                        <i class="fas fa-pen"></i>
+                      </button>
+                      <button class="btn btn-sm btn-light text-danger rounded-circle" @click="deleteFood(food._id)">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODAL TAMBAH / EDIT -->
+          <div v-if="showModal" class="modal-backdrop-custom">
+            <div class="modal-content-custom shadow-lg">
+              <div class="modal-header border-bottom pb-3 mb-3 d-flex justify-content-between align-items-center">
+                <h4 class="fw-bold m-0">{{ editMode ? 'Edit Menu' : 'Tambah Menu Baru' }}</h4>
+                <button class="btn-close" @click="closeModal"></button>
+              </div>
+
+              <div class="modal-body">
+                <div class="mb-3">
+                  <label class="form-label fw-bold small text-muted">Nama Menu</label>
+                  <input v-model="form.nama" class="form-control" placeholder="Contoh: Nasi Goreng" />
+                </div>
+
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold small text-muted">Harga (Rp)</label>
+                    <input v-model="form.harga" type="number" class="form-control" placeholder="0" />
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold small text-muted">Kategori</label>
+                    <input v-model="form.kategori" class="form-control" placeholder="Contoh: Makanan" />
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label fw-bold small text-muted">Keterangan</label>
+                  <textarea v-model="form.keterangan" class="form-control" rows="2" placeholder="Deskripsi singkat..."></textarea>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label fw-bold small text-muted">URL Gambar</label>
+                  <input v-model="form.image" class="form-control" placeholder="https://..." />
+                </div>
+              </div>
+
+              <div class="modal-footer pt-3 border-top d-flex justify-content-end gap-2">
+                <button class="btn btn-light rounded-pill px-4" @click="closeModal">Batal</button>
+                <button class="btn btn-primary rounded-pill px-4" @click="saveFood">
+                  <i class="fas fa-save me-2"></i> Simpan
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- Input Search -->
-        <div class="mb-3">
-          <input
-            v-model="searchKeyword"
-            @input="searchFoods"
-            type="text"
-            class="form-control"
-            placeholder="Cari menu makanan..."
-          />
-        </div>
+        <!-- LAPORAN -->
+        <div v-if="page === 'reports' && !loading" class="reports-page fade-in">
+          <div class="row mb-4">
+            <div class="col-md-4">
+              <div class="stat-card green-gradient">
+                <div class="stat-content">
+                  <h6>Total Semua Penjualan</h6>
+                  <h3>{{ formatRupiah(totalPenjualan) }}</h3>
+                </div>
+                <div class="stat-icon">
+                  <i class="fas fa-money-bill-wave"></i>
+                </div>
+              </div>
+            </div>
+          </div>
 
-        <div v-if="filteredFoods.length === 0" class="alert alert-warning text-center">
-          Belum ada menu makanan.
-        </div>
+          <div class="card p-4 shadow-sm mb-4 border-0 rounded-4">
+            <h5 class="fw-bold mb-3 text-dark">📊 Grafik Penjualan (Per Hari)</h5>
+            <div style="height: 300px;">
+              <canvas id="salesReportChart"></canvas>
+            </div>
+          </div>
 
-        <div v-else class="row g-3">
-          <div v-for="food in filteredFoods" :key="food._id" class="col-md-4">
-            <div class="card shadow-sm food-card">
-              <img
-                :src="food.image || 'https://via.placeholder.com/300?text=No+Image'"
-                class="card-img-top food-img"
-              />
-              <div class="card-body">
-                <h5 class="fw-bold">{{ food.nama || 'Menu tanpa nama' }}</h5>
-                <p class="text-muted m-0">{{ food.kategori || "Tanpa kategori" }}</p>
-                <p class="text-muted small" v-if="food.keterangan">{{ food.keterangan }}</p>
-                <h6 class="text-success mt-2">{{ formatRupiah(food.harga || 0) }}</h6>
+          <div class="card p-4 shadow-sm border-0 rounded-4">
+            <h5 class="fw-bold mb-4 text-dark">🧾 Riwayat Transaksi</h5>
 
-                <div class="d-flex justify-content-between mt-3">
-                  <button class="btn btn-sm btn-warning" @click="openEditModal(food)">
-                    ✏ Edit
-                  </button>
-                  <button class="btn btn-sm btn-danger" @click="deleteFood(food._id)">
-                    🗑 Hapus
+            <div v-if="salesReport.length === 0" class="alert alert-info border-0 bg-info bg-opacity-10 text-info">
+              <i class="fas fa-info-circle me-2"></i> Belum ada riwayat transaksi.
+            </div>
+
+            <div class="transaction-list">
+              <div
+                v-for="order in salesReport"
+                :key="order._id"
+                class="transaction-item p-3 mb-3 bg-light rounded-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center"
+              >
+                <div class="d-flex align-items-center mb-2 mb-md-0">
+                  <div class="icon-circle bg-white text-primary shadow-sm me-3">
+                    <i class="fas fa-receipt"></i>
+                  </div>
+                  <div>
+                    <h6 class="fw-bold m-0 text-dark">{{ order.customerName || order.user?.name || 'Pelanggan Umum' }}</h6>
+                    <small class="text-muted">{{ order.tanggal }} &bull; {{ order.metodePembayaran }}</small>
+                  </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-4">
+                  <div class="text-end">
+                    <small class="text-muted d-block">Total</small>
+                    <span class="fw-bold text-success">{{ formatRupiah(order.amount) }}</span>
+                  </div>
+                  <button
+                    class="btn btn-sm btn-outline-danger rounded-circle"
+                    @click="deleteOrder(order._id)"
+                    title="Hapus Riwayat"
+                  >
+                    <i class="fas fa-trash"></i>
                   </button>
                 </div>
               </div>
             </div>
           </div>
         </div>
-
-        <!-- MODAL TAMBAH / EDIT -->
-        <div v-if="showModal" class="modal-bg">
-          <div class="modal-box shadow">
-            <h4 class="fw-bold mb-3">{{ editMode ? 'Edit Menu' : 'Tambah Menu' }}</h4>
-
-            <div class="mb-3">
-              <label>Nama Menu</label>
-              <input v-model="form.nama" class="form-control" />
-            </div>
-
-            <div class="mb-3">
-              <label>Harga</label>
-              <input v-model="form.harga" type="number" class="form-control" />
-            </div>
-
-            <div class="mb-3">
-              <label>Kategori</label>
-              <input v-model="form.kategori" class="form-control" />
-            </div>
-
-            <div class="mb-3">
-              <label>Keterangan (opsional)</label>
-              <input v-model="form.keterangan" class="form-control" placeholder="Misal: pedas sedikit" />
-            </div>
-
-            <div class="mb-3">
-              <label>URL Gambar</label>
-              <input v-model="form.image" class="form-control" />
-            </div>
-
-            <div class="d-flex justify-content-end gap-2 mt-4">
-              <button class="btn btn-secondary" @click="closeModal">Batal</button>
-              <button class="btn btn-success" @click="saveFood">💾 Simpan</button>
-            </div>
-          </div>
-        </div>
       </div>
-
-      <!-- LAPORAN -->
-      <div v-if="page === 'reports' && !loading" class="reports-page mt-4">
-        <div class="row mb-4">
-          <div class="col-md-4">
-            <div class="card-summary green shadow-sm">
-              <h6>Total Semua Penjualan</h6>
-              <h3>{{ formatRupiah(totalPenjualan) }}</h3>
-              <i class="fas fa-money-bill-wave icon"></i>
-            </div>
-          </div>
-        </div>
-
-        <div class="card p-4 shadow-sm mb-4">
-          <h5 class="fw-bold mb-3">📊 Grafik Penjualan (Per Hari)</h5>
-          <canvas id="salesReportChart"></canvas>
-        </div>
-
-        <div class="card p-4 shadow-sm">
-          <h5 class="fw-bold mb-3">🧾 Detail Transaksi</h5>
-
-          <div v-if="salesReport.length === 0" class="alert alert-warning">
-            Belum ada transaksi.
-          </div>
-
-          <div
-            v-for="order in salesReport"
-            :key="order._id"
-            class="card mb-3 border-0 shadow-sm"
-          >
-            <div class="card-header bg-light d-flex justify-content-between align-items-center">
-              <div>
-                <strong>{{ order.customerName || order.user?.name || 'Tidak Diketahui' }}</strong> - {{ order.metodePembayaran }}
-              </div>
-
-              <div class="d-flex align-items-center gap-2">
-                <small class="text-muted">{{ order.tanggal }}</small>
-                <button
-                  class="btn btn-sm btn-outline-danger"
-                  @click="deleteOrder(order._id)"
-                >
-                  🗑 Hapus
-                </button>
-              </div>
-            </div>
-
-            <div class="card-body p-2">
-              <div
-                v-for="item in order.items"
-                :key="item.id"
-                class="d-flex justify-content-between text-muted small"
-              >
-                <span>{{ item.nama }} x{{ item.jumlah }} <small v-if="item.keterangan">({{ item.keterangan }})</small></span>
-                <span>{{ formatRupiah(item.harga * item.jumlah) }}</span>
-              </div>
-
-              <hr class="my-2" />
-
-              <div class="d-flex justify-content-between fw-bold">
-                <span>Total</span>
-                <span>{{ formatRupiah(order.amount) }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
     </main>
 
-    <!-- RECEIPT MODAL (KARTS FOODS STRUK) -->
+    <!-- RECEIPT MODAL -->
     <div v-if="showReceipt" class="receipt-modal">
-      <div class="receipt-wrapper">
-        <div class="receipt-box" id="printArea">
+      <div class="receipt-wrapper fade-in-up">
+        <div class="receipt-box shadow-lg" id="printArea">
           <!-- Header -->
-          <div class="receipt-header text-center">
-            <h3 class="mb-0">Karts Foods</h3>
-            <p class="small m-0">Komplek Spenda </p>
-            <p class="small m-0">Telp: 0813-222-33928</p>
-            <p class="small m-0">NPWP: 12.345.678.9-012.345</p>
+          <div class="receipt-header text-center mb-3">
+            <h3 class="fw-bold mb-1">Karts Foods</h3>
+            <p class="small text-muted m-0">Komplek Spenda</p>
+            <p class="small text-muted m-0">Telp: 0813-222-33928</p>
           </div>
 
-          <hr />
+          <div class="dashed-line mb-3"></div>
 
           <!-- Info transaksi -->
-          <div class="d-flex justify-content-between small">
-            <span>No. Transaksi</span>
-            <span>{{ receiptData.txnId }}</span>
-          </div>
-          <div class="d-flex justify-content-between small">
-            <span>Kasir</span>
-            <span>{{ cashierName }}</span>
-          </div>
-          <div class="d-flex justify-content-between small">
-            <span>Email Pelanggan</span>
-            <span>{{ receiptData.customerEmail || '-' }}</span>
-          </div>
-          <div class="d-flex justify-content-between small">
-            <span>Waktu</span>
-            <span>{{ formatDate(receiptData.createdAt) }}</span>
+          <div class="receipt-info small mb-3">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">No. Transaksi</span>
+              <span class="fw-bold">{{ receiptData.txnId }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Kasir</span>
+              <span>{{ cashierName }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Email</span>
+              <span>{{ receiptData.customerEmail || '-' }}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Waktu</span>
+              <span>{{ formatDate(receiptData.createdAt) }}</span>
+            </div>
           </div>
 
-          <hr />
+          <div class="dashed-line mb-3"></div>
 
           <!-- Items -->
-          <div v-for="(item, idx) in receiptData.items" :key="idx" class="receipt-item small">
-            <div class="d-flex justify-content-between">
-              <div class="item-left">
-                <div class="fw-bold">{{ item.nama }}</div>
-                <div class="small text-muted" v-if="item.keterangan">{{ item.keterangan }}</div>
-              </div>
-              <div class="item-right text-end">
-                <div>{{ item.jumlah }} x {{ formatRupiah(item.harga) }}</div>
-                <div class="fw-bold">{{ formatRupiah((item.harga || 0) * (item.jumlah || 0)) }}</div>
+          <div class="receipt-items mb-3">
+            <div v-for="(item, idx) in receiptData.items" :key="idx" class="receipt-item small mb-2">
+              <div class="d-flex justify-content-between">
+                <div>
+                  <div class="fw-bold">{{ item.nama }}</div>
+                  <div class="text-muted x-small" v-if="item.keterangan">{{ item.keterangan }}</div>
+                </div>
+                <div class="text-end">
+                  <div>{{ item.jumlah }} x {{ formatRupiah(item.harga) }}</div>
+                  <div class="fw-bold">{{ formatRupiah((item.harga || 0) * (item.jumlah || 0)) }}</div>
+                </div>
               </div>
             </div>
           </div>
 
-          <hr />
+          <div class="dashed-line mb-3"></div>
 
           <!-- Totals -->
-          <div class="d-flex justify-content-between small">
-            <span>Subtotal</span>
-            <span>{{ formatRupiah(receiptData.subtotal || receiptData.amount || 0) }}</span>
-          </div>
-          <div v-if="receiptData.tax" class="d-flex justify-content-between small">
-            <span>Pajak</span>
-            <span>{{ formatRupiah(receiptData.tax) }}</span>
-          </div>
-          <div class="d-flex justify-content-between fw-bold total-row">
-            <span>TOTAL</span>
-            <span>{{ formatRupiah(receiptData.amount || 0) }}</span>
+          <div class="receipt-totals small">
+            <div class="d-flex justify-content-between mb-1">
+              <span>Subtotal</span>
+              <span>{{ formatRupiah(receiptData.subtotal || receiptData.amount || 0) }}</span>
+            </div>
+            <div v-if="receiptData.tax" class="d-flex justify-content-between mb-1">
+              <span>Pajak</span>
+              <span>{{ formatRupiah(receiptData.tax) }}</span>
+            </div>
+            <div class="d-flex justify-content-between fw-bold fs-6 mt-2">
+              <span>TOTAL</span>
+              <span>{{ formatRupiah(receiptData.amount || 0) }}</span>
+            </div>
+
+            <div v-if="receiptData.payment" class="d-flex justify-content-between mt-2 text-muted">
+              <span>Bayar</span>
+              <span>{{ formatRupiah(receiptData.payment) }}</span>
+            </div>
+            <div v-if="receiptData.change" class="d-flex justify-content-between text-muted">
+              <span>Kembalian</span>
+              <span>{{ formatRupiah(receiptData.change) }}</span>
+            </div>
           </div>
 
-          <div v-if="receiptData.payment" class="d-flex justify-content-between small">
-            <span>Bayar</span>
-            <span>{{ formatRupiah(receiptData.payment) }}</span>
-          </div>
-          <div v-if="receiptData.change" class="d-flex justify-content-between small">
-            <span>Kembalian</span>
-            <span>{{ formatRupiah(receiptData.change) }}</span>
-          </div>
+          <div class="dashed-line my-3"></div>
 
-          <hr />
-
-          <div class="text-center small">
-            <p class="m-0">Terima kasih telah berbelanja di Karts Foods!</p>
-            <p class="m-0">Barang yang sudah dibeli tidak dapat dikembalikan.</p>
+          <div class="text-center small text-muted">
+            <p class="m-0">Terima kasih telah berbelanja!</p>
+            <p class="m-0 x-small">Barang yang sudah dibeli tidak dapat dikembalikan.</p>
           </div>
         </div>
 
         <!-- Buttons -->
-        <div class="receipt-actions mt-3 d-flex justify-content-center gap-2">
-          <button class="btn btn-primary" @click="printReceipt">🖨 Print</button>
-          <button class="btn btn-secondary" @click="closeReceipt">Tutup</button>
+        <div class="receipt-actions mt-4 d-flex justify-content-center gap-3">
+          <button class="btn btn-primary rounded-pill px-4 shadow" @click="printReceipt">
+            <i class="fas fa-print me-2"></i> Cetak Struk
+          </button>
+          <button class="btn btn-light rounded-pill px-4 shadow-sm" @click="closeReceipt">Tutup</button>
         </div>
       </div>
     </div>
@@ -445,18 +501,19 @@ export default {
         payment: 0,
         change: 0,
         createdAt: new Date().toISOString(),
-        customerName: ""
+        customerName: "",
+        customerEmail: ""
       },
     };
   },
 
   computed: {
     pageTitle() {
-      if (this.page === "dashboard") return "Dashboard Kasir";
-      if (this.page === "orders") return "Pesanan Terbaru";
-      if (this.page === "foods") return "Menu Makanan";
+      if (this.page === "dashboard") return "Dashboard Overview";
+      if (this.page === "orders") return "Kelola Pesanan";
+      if (this.page === "foods") return "Daftar Menu";
       if (this.page === "reports") return "Laporan Penjualan";
-      return "Halaman Kasir";
+      return "Kasir App";
     },
     totalPenjualan() {
       return this.salesReport.reduce((t, o) => t + (Number(o.amount) || 0), 0);
@@ -762,15 +819,31 @@ export default {
                 data: [120, 150, 180, 220, 200, 250, 190],
                 tension: 0.4,
                 borderWidth: 3,
-                fill: false,
+                borderColor: '#4e73df',
+                pointBackgroundColor: '#fff',
+                pointBorderColor: '#4e73df',
+                pointRadius: 5,
+                fill: true,
+                backgroundColor: 'rgba(78, 115, 223, 0.05)'
               },
             ],
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
             scales: {
-              y: { beginAtZero: true }
+              y: { 
+                beginAtZero: true,
+                grid: { borderDash: [2, 4], color: '#f0f0f0' },
+                ticks: { font: { family: 'Poppins' } }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { font: { family: 'Poppins' } }
+              }
             }
           }
         });
@@ -812,24 +885,38 @@ export default {
             datasets: [
               {
                 type: "line",
-                label: "Total Penjualan (Line)",
+                label: "Tren Penjualan",
                 data: Object.values(grouped),
                 borderWidth: 3,
+                borderColor: '#1cc88a',
                 tension: 0.4,
                 fill: false,
               },
               {
                 type: "bar",
-                label: "Total Penjualan (Bar)",
+                label: "Total Penjualan",
                 data: Object.values(grouped),
-                borderWidth: 1,
+                backgroundColor: 'rgba(28, 200, 138, 0.6)',
+                borderRadius: 4,
+                borderWidth: 0,
               },
             ],
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true } }
+            plugins: {
+              legend: { position: 'top' }
+            },
+            scales: { 
+              y: { 
+                beginAtZero: true,
+                grid: { borderDash: [2, 4], color: '#f0f0f0' }
+              },
+              x: {
+                grid: { display: false }
+              }
+            }
           }
         });
       } catch (err) {
@@ -844,11 +931,17 @@ export default {
       const printContents = printArea.outerHTML;
       const styles = `
         <style>
-          body { font-family: monospace; padding:10px; }
-          .receipt-box { width: 320px; margin: 0 auto; }
-          hr { border-top: 1px dashed #666; }
-          .small { font-size:12px; }
-          .total-row { font-size:14px; font-weight:700; }
+          body { font-family: 'Courier New', monospace; padding: 20px; color: #000; }
+          .receipt-box { width: 100%; max-width: 320px; margin: 0 auto; border: 1px solid #eee; padding: 15px; }
+          .receipt-header h3 { margin: 0 0 5px; font-size: 18px; font-weight: bold; text-align: center; }
+          .receipt-header p { margin: 0; font-size: 12px; text-align: center; }
+          .dashed-line { border-top: 1px dashed #000; margin: 10px 0; }
+          .small { font-size: 12px; }
+          .d-flex { display: flex; justify-content: space-between; }
+          .fw-bold { font-weight: bold; }
+          .text-end { text-align: right; }
+          .mb-1 { margin-bottom: 4px; }
+          .text-center { text-align: center; }
         </style>
       `;
       const w = window.open("", "_blank", "width=400,height=600");
@@ -884,66 +977,315 @@ export default {
 </script>
 
 <style scoped>
-/* Layout */
-.cashier-layout { display:flex; height:100vh; background:#f5f6fa; }
-.sidebar { width:260px; background:#1c2635; color:white; padding-top:25px; display:flex; flex-direction:column; }
-.sidebar-header .brand { text-align:center; font-weight:bold; }
-.menu { list-style:none; padding:0; margin-top:30px; }
-.menu li { padding:14px 25px; font-size:16px; cursor:pointer; display:flex; gap:12px; align-items:center; transition:0.3s; }
-.menu li:hover, .menu li.active { background:#2e4053; }
-.content { flex:1; overflow-y:auto; padding-bottom:60px; }
-.topbar { background:white; height:70px; border-bottom:1px solid #e5e5e5; }
-.user-avatar { width:40px; height:40px; border-radius:50%; }
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 
-.card-summary { padding:20px; border-radius:14px; color:white; position:relative; overflow:hidden; }
-.card-summary .icon { position:absolute; right:20px; top:20px; font-size:30px; opacity:0.3; }
-.card-summary.blue { background:#4b7bec; }
-.card-summary.green { background:#20bf6b; }
-.card-summary.orange { background:#fa8231; }
-.chart-card canvas { width:100% !important; height:260px !important; }
-.table-responsive { overflow-x:auto; }
-
-/* FOOD CARD */
-.food-card { border-radius:14px; overflow:hidden; }
-.food-img { height:180px; object-fit:cover; }
-
-/* MODAL */
-.modal-bg {
-  position:fixed; top:0; left:0; right:0; bottom:0;
-  background:rgba(0,0,0,0.4);
-  display:flex; align-items:center; justify-content:center;
-  z-index:9999;
-}
-.modal-box {
-  width:400px; background:white; padding:25px;
-  border-radius:12px;
+/* Global & Layout */
+.cashier-layout {
+  display: flex;
+  height: 100vh;
+  background-color: #f3f4f8;
+  font-family: 'Poppins', sans-serif;
+  overflow: hidden;
 }
 
-/* ========== RECEIPT STYLES ========== */
-.receipt-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0,0,0,0.6);
+/* Sidebar */
+.sidebar {
+  width: 280px;
+  background: #1e1e2d;
+  color: #a2a3b7;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s ease;
+  z-index: 100;
+  box-shadow: 4px 0 20px rgba(0,0,0,0.1);
+}
+
+.sidebar-header {
+  height: 80px;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 99999;
-  padding: 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.brand {
+  font-size: 24px;
   font-weight: 700;
-  margin-top: 6px;
+  color: #fff;
+  letter-spacing: 1px;
+  margin: 0;
 }
 
-.receipt-actions {
-  margin-top: 10px;
+.menu {
+  list-style: none;
+  padding: 20px 15px;
+  margin: 0;
+  flex: 1;
 }
 
-/* print specific */
-@media print {
-  body * { visibility: hidden; }
-  #printArea, #printArea * { visibility: visible; }
-  #printArea { position: absolute; left: 0; top: 0; width: 100%; }
+.menu li {
+  padding: 12px 20px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  transition: all 0.3s ease;
+  font-weight: 500;
+}
+
+.menu li:hover {
+  background: rgba(255,255,255,0.05);
+  color: #fff;
+}
+
+.menu li.active {
+  background: linear-gradient(90deg, #4e73df 0%, #224abe 100%);
+  color: #fff;
+  box-shadow: 0 5px 15px rgba(78, 115, 223, 0.3);
+}
+
+.icon-wrapper {
+  width: 30px;
+  text-align: center;
+  font-size: 18px;
+}
+
+.logout-item {
+  margin-top: auto;
+  color: #ff6b6b;
+}
+.logout-item:hover {
+  background: rgba(255, 107, 107, 0.1) !important;
+  color: #ff4757 !important;
+}
+
+/* Content Area */
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Topbar */
+.topbar {
+  height: 80px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+  z-index: 10;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e1e2d;
+  margin: 0;
+}
+
+.user-avatar {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  cursor: pointer;
+}
+
+/* Body Content */
+.content-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 30px;
+}
+
+/* Cards & Stats */
+.stat-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+  transition: transform 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card:hover {
+  transform: translateY(-5px);
+}
+
+.stat-content h6 {
+  color: #888;
+  font-size: 14px;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.stat-content h3 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #2d3436;
+  margin: 0;
+}
+
+.stat-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.blue-gradient .stat-icon { background: rgba(78, 115, 223, 0.1); color: #4e73df; }
+.green-gradient .stat-icon { background: rgba(28, 200, 138, 0.1); color: #1cc88a; }
+.orange-gradient .stat-icon { background: rgba(246, 194, 62, 0.1); color: #f6c23e; }
+
+/* Tables */
+.custom-table thead th {
+  border: none;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #888;
+  padding: 15px 10px;
+  font-weight: 600;
+}
+
+.custom-table tbody tr {
+  transition: background 0.2s;
+}
+
+.custom-table tbody tr:hover {
+  background-color: #f8f9fc;
+}
+
+.custom-table td {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 15px 10px;
+  font-size: 14px;
+}
+
+/* Food Cards */
+.food-card {
+  transition: all 0.3s ease;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.food-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 30px rgba(0,0,0,0.08) !important;
+}
+
+.food-img-wrapper {
+  position: relative;
+  height: 180px;
+}
+
+.food-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.category-badge {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  backdrop-filter: blur(4px);
+}
+
+/* Modals */
+.modal-backdrop-custom {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(5px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1050;
+}
+
+.modal-content-custom {
+  background: #fff;
+  width: 500px;
+  border-radius: 20px;
+  padding: 30px;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Receipt Modal */
+.receipt-modal {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2000;
+}
+
+.receipt-wrapper {
+  width: 100%;
+  max-width: 360px;
+}
+
+.receipt-box {
+  background: #fff;
+  padding: 25px;
+  border-radius: 15px;
+  position: relative;
+}
+
+.receipt-box::before {
+  content: '';
+  position: absolute;
+  top: -5px; left: 10px; right: 10px;
+  height: 10px;
+  background: #fff;
+  border-radius: 5px 5px 0 0;
+  opacity: 0.5;
+  z-index: -1;
+}
+
+.dashed-line {
+  border-top: 2px dashed #e0e0e0;
+  margin: 15px 0;
+}
+
+.x-small { font-size: 10px; }
+
+/* Animations */
+.fade-in { animation: fadeIn 0.5s ease; }
+.fade-in-up { animation: fadeInUp 0.5s ease; }
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Loading */
+.loading-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255,255,255,0.8);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2000;
 }
 </style>
